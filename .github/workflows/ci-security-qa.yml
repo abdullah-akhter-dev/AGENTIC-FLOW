@@ -30,9 +30,10 @@ jobs:
 
       - name: Type-check backend with mypy
         env:
-          MYPYPATH: .
+          MYPYPATH: services/api
+          PYTHONPATH: services/api
         run: |
-          mypy --explicit-package-bases app
+          python -m mypy --namespace-packages --explicit-package-bases app
 
       - name: Run adversarial concurrency & RLS QA tests
         env:
