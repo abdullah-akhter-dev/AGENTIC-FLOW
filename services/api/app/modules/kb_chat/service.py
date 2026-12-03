@@ -382,7 +382,7 @@ async def answer_kb_chat_query(
         raise
 
     from app.core.quota import reconcile_tokens
-from psycopg import AsyncConnection
+    from psycopg import AsyncConnection
 
     await reconcile_tokens(
         pool=pool,
