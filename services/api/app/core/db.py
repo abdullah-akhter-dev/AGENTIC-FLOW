@@ -23,7 +23,7 @@ async def _configure_connection(conn: AsyncConnection[DictRow]) -> None:
     await conn.set_autocommit(False)
 
 
-def create_db_pool(settings: Settings | None = None) -> AsyncConnectionPool[DictRow]:
+def create_db_pool(settings: Settings | None = None) -> AsyncConnectionPool[AsyncConnection[DictRow]]:
     cfg = settings or get_settings()
     dsn = cfg.database_url.get_secret_value().strip()
     if not dsn:
@@ -46,7 +46,7 @@ def create_db_pool(settings: Settings | None = None) -> AsyncConnectionPool[Dict
 
 @asynccontextmanager
 async def with_tenant_tx(
-    pool: AsyncConnectionPool[DictRow],
+    pool: AsyncConnectionPool[AsyncConnection[DictRow]],
     tenant_id: UUID,
 ) -> AsyncIterator[AsyncConnection[DictRow]]:
     if not isinstance(tenant_id, UUID):
@@ -69,7 +69,7 @@ async def with_tenant_tx(
 
 @asynccontextmanager
 async def with_system_tx(
-    pool: AsyncConnectionPool[DictRow],
+    pool: AsyncConnectionPool[AsyncConnection[DictRow]],
 ) -> AsyncIterator[AsyncConnection[DictRow]]:
     try:
         async with pool.connection() as conn:

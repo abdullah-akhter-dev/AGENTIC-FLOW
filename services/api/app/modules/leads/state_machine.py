@@ -8,6 +8,7 @@ from psycopg_pool import AsyncConnectionPool
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.db import DatabaseOperationError, with_tenant_tx
+from psycopg import AsyncConnection
 
 
 class LeadState(StrEnum):
@@ -100,7 +101,7 @@ def validate_transition(current_state: LeadState, target_state: LeadState) -> No
 
 
 async def transition_lead_state(
-    pool: AsyncConnectionPool[DictRow],
+    pool: AsyncConnectionPool[AsyncConnection[DictRow]],
     tenant_id: UUID,
     lead_id: UUID,
     expected_version: int,

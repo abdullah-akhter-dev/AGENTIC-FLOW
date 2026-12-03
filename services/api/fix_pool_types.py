@@ -3,6 +3,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent / "app"
 
 
+def _ensure_import(content: str, import_line: str) -> str:
+    if import_line in content:
+        return content
+    lines = content.splitlines(keepends=True)
+    insert_idx = 0
+    for i, line in enumerate(lines):
+        stripped = line.strip()
+        if stripped.startswith("from ") or stripped.startswith("import "):
+            insert_idx = i + 1
+    lines.insert(insert_idx, import_line + "\n")
+    return "".join(lines)
+
+
 def update_file(path: Path) -> bool:
     original = path.read_text(encoding="utf-8")
     updated = original
@@ -17,19 +30,8 @@ def update_file(path: Path) -> bool:
     )
 
     if updated != original:
-        if "from psycopg import AsyncConnection" not in updated:
-            if "from psycopg import " in updated:
-                updated = updated.replace(
-                    "from psycopg import ",
-                    "from psycopg import AsyncConnection, ",
-                    1,
-                )
-            else:
-                updated = "from psycopg import AsyncConnection\n" + updated
-
-        if "DictRow" in updated and "from psycopg.rows import DictRow" not in updated:
-            updated = "from psycopg.rows import DictRow\n" + updated
-
+        updated = _ensure_import(updated, "from psycopg import AsyncConnection")
+        updated = _ensure_import(updated, "from psycopg.rows import DictRow")
         path.write_text(updated, encoding="utf-8")
         return True
     return False

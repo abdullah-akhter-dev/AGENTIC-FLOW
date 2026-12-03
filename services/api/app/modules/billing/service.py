@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.config import Settings
 from app.core.db import DatabaseOperationError, with_system_tx, with_tenant_tx
+from psycopg import AsyncConnection
 
 
 class PlanTier(StrEnum):
@@ -190,7 +191,7 @@ def _extract_plan_tier(metadata: dict[str, object]) -> PlanTier:
 
 
 async def process_verified_stripe_event(
-    pool: AsyncConnectionPool[DictRow],
+    pool: AsyncConnectionPool[AsyncConnection[DictRow]],
     raw_body: bytes,
     period_start: date,
 ) -> WebhookProcessingResult:

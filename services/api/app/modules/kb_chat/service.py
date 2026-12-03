@@ -87,7 +87,7 @@ def build_xml_isolated_prompt(chunks: list[KBChunkRecord], user_message: str) ->
 
 
 async def lookup_semantic_cache(
-    pool: AsyncConnectionPool[DictRow],
+    pool: AsyncConnectionPool[AsyncConnection[DictRow]],
     tenant_id: UUID,
     kb_version: int,
     query_hash: str,
@@ -145,7 +145,7 @@ async def lookup_semantic_cache(
 
 
 async def retrieve_grounded_chunks(
-    pool: AsyncConnectionPool[DictRow],
+    pool: AsyncConnectionPool[AsyncConnection[DictRow]],
     tenant_id: UUID,
     kb_version: int,
     embedding: list[float],
@@ -279,7 +279,7 @@ async def route_and_generate_reply(
 
 
 async def store_semantic_cache_entry(
-    pool: AsyncConnectionPool[DictRow],
+    pool: AsyncConnectionPool[AsyncConnection[DictRow]],
     tenant_id: UUID,
     kb_version: int,
     query_hash: str,
@@ -325,7 +325,7 @@ async def store_semantic_cache_entry(
 
 
 async def answer_kb_chat_query(
-    pool: AsyncConnectionPool[DictRow],
+    pool: AsyncConnectionPool[AsyncConnection[DictRow]],
     settings: Settings,
     tenant_id: UUID,
     kb_version: int,
@@ -382,6 +382,7 @@ async def answer_kb_chat_query(
         raise
 
     from app.core.quota import reconcile_tokens
+from psycopg import AsyncConnection
 
     await reconcile_tokens(
         pool=pool,

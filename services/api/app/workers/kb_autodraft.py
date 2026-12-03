@@ -11,6 +11,7 @@ from app.core.config import Settings
 from app.core.db import DatabaseOperationError, with_tenant_tx
 from app.core.quota import token_quota_lease
 from app.modules.kb_chat.service import (
+from psycopg import AsyncConnection
     build_xml_isolated_prompt,
     normalize_query_text,
     retrieve_grounded_chunks,
@@ -60,7 +61,7 @@ def cluster_unanswered_queries(
 
 
 async def _insert_draft_row(
-    pool: AsyncConnectionPool[DictRow],
+    pool: AsyncConnectionPool[AsyncConnection[DictRow]],
     tenant_id: UUID,
     question_cluster: str,
     proposed_answer: str,
@@ -93,7 +94,7 @@ async def _insert_draft_row(
 
 
 async def generate_nightly_kb_drafts_for_tenant(
-    pool: AsyncConnectionPool[DictRow],
+    pool: AsyncConnectionPool[AsyncConnection[DictRow]],
     settings: Settings,
     tenant_id: UUID,
     kb_version: int,

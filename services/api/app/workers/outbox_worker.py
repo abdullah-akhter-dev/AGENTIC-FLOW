@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.core.config import Settings
 from app.core.db import DatabaseOperationError, with_system_tx, with_tenant_tx
 from app.modules.leads.state_machine import LeadState, TERMINAL_OR_SUPPRESSED_STATES
+from psycopg import AsyncConnection
 
 
 class OutboxJobType(StrEnum):
@@ -38,7 +39,7 @@ DispatchHandler = Callable[[ClaimedOutboxJob], Awaitable[None]]
 
 
 async def claim_outbox_batch(
-    pool: AsyncConnectionPool[DictRow],
+    pool: AsyncConnectionPool[AsyncConnection[DictRow]],
     worker_id: str,
     lease_seconds: int = 120,
     batch_size: int = 16,
@@ -97,7 +98,7 @@ async def claim_outbox_batch(
 
 
 async def _is_lead_suppressed_or_closed(
-    pool: AsyncConnectionPool[DictRow],
+    pool: AsyncConnectionPool[AsyncConnection[DictRow]],
     tenant_id: UUID,
     lead_id: UUID,
 ) -> bool:
@@ -116,7 +117,7 @@ async def _is_lead_suppressed_or_closed(
 
 
 async def _mark_job_status(
-    pool: AsyncConnectionPool[DictRow],
+    pool: AsyncConnectionPool[AsyncConnection[DictRow]],
     job: ClaimedOutboxJob,
     status: str,
     run_after: datetime | None = None,
@@ -138,7 +139,7 @@ async def _mark_job_status(
 
 
 async def _move_to_dlq(
-    pool: AsyncConnectionPool[DictRow],
+    pool: AsyncConnectionPool[AsyncConnection[DictRow]],
     job: ClaimedOutboxJob,
     error_detail: str,
 ) -> None:
@@ -165,7 +166,7 @@ async def _move_to_dlq(
 
 
 async def execute_claimed_job(
-    pool: AsyncConnectionPool[DictRow],
+    pool: AsyncConnectionPool[AsyncConnection[DictRow]],
     settings: Settings,
     job: ClaimedOutboxJob,
     dispatch_handler: DispatchHandler,
@@ -205,7 +206,7 @@ async def execute_claimed_job(
 
 
 async def run_worker_tick(
-    pool: AsyncConnectionPool[DictRow],
+    pool: AsyncConnectionPool[AsyncConnection[DictRow]],
     settings: Settings,
     worker_id: str,
     dispatch_handler: DispatchHandler,
@@ -228,7 +229,7 @@ async def run_worker_tick(
 
 
 async def run_worker_loop(
-    pool: AsyncConnectionPool[DictRow],
+    pool: AsyncConnectionPool[AsyncConnection[DictRow]],
     settings: Settings,
     worker_id: str,
     dispatch_handler: DispatchHandler,

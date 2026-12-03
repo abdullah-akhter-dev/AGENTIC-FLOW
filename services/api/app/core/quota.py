@@ -10,6 +10,7 @@ from psycopg_pool import AsyncConnectionPool
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.db import DatabaseOperationError, with_tenant_tx
+from psycopg import AsyncConnection
 
 
 class QuotaExceededError(Exception):
@@ -41,7 +42,7 @@ class QuotaReconciliationResult:
 
 
 async def reserve_tokens(
-    pool: AsyncConnectionPool[DictRow],
+    pool: AsyncConnectionPool[AsyncConnection[DictRow]],
     tenant_id: UUID,
     period_start: date,
     estimated_tokens: int,
@@ -85,7 +86,7 @@ async def reserve_tokens(
 
 
 async def reconcile_tokens(
-    pool: AsyncConnectionPool[DictRow],
+    pool: AsyncConnectionPool[AsyncConnection[DictRow]],
     reservation: TokenReservation,
     actual_tokens_consumed: int,
 ) -> QuotaReconciliationResult:
@@ -132,7 +133,7 @@ async def reconcile_tokens(
 
 @asynccontextmanager
 async def token_quota_lease(
-    pool: AsyncConnectionPool[DictRow],
+    pool: AsyncConnectionPool[AsyncConnection[DictRow]],
     tenant_id: UUID,
     period_start: date,
     estimated_tokens: int,
