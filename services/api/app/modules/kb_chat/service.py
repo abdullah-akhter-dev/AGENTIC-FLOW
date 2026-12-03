@@ -8,7 +8,7 @@ from enum import StrEnum
 from uuid import UUID
 
 import httpx
-from psycopg import Error as PsycopgError
+from psycopg import AsyncConnection, Error as PsycopgError
 from psycopg.rows import DictRow
 from psycopg_pool import AsyncConnectionPool
 from pydantic import BaseModel, ConfigDict, Field
