@@ -38,6 +38,7 @@ jobs:
       - name: Run adversarial concurrency & RLS QA tests
         env:
           PYTHONPATH: .
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/agenticflow_test
         run: |
           pytest -v
 
