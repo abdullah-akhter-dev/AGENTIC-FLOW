@@ -5,7 +5,7 @@ from uuid import UUID
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response, status
 from fastapi.responses import PlainTextResponse
-from psycopg import Error as PsycopgError
+from psycopg import AsyncConnection, Error as PsycopgError
 from psycopg.rows import DictRow
 from psycopg_pool import AsyncConnectionPool
 from pydantic import BaseModel, ConfigDict, Field
@@ -79,7 +79,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="AgenticFlow API", version="1.0.0", lifespan=lifespan)
 
 
-def _get_pool(request: Request) -> AsyncConnectionPool[DictRow]:
+def _get_pool(request: Request) -> AsyncConnectionPool[AsyncConnection[DictRow]]:
     pool = getattr(request.app.state, "db_pool", None)
     if not isinstance(pool, AsyncConnectionPool):
         raise HTTPException(
