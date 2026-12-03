@@ -2,7 +2,7 @@ from collections import Counter
 from datetime import date
 from uuid import UUID
 
-from psycopg import Error as PsycopgError
+from psycopg import AsyncConnection, Error as PsycopgError
 from psycopg.rows import DictRow
 from psycopg_pool import AsyncConnectionPool
 from pydantic import BaseModel, ConfigDict, Field
@@ -11,7 +11,6 @@ from app.core.config import Settings
 from app.core.db import DatabaseOperationError, with_tenant_tx
 from app.core.quota import token_quota_lease
 from app.modules.kb_chat.service import (
-from psycopg import AsyncConnection
     build_xml_isolated_prompt,
     normalize_query_text,
     retrieve_grounded_chunks,
