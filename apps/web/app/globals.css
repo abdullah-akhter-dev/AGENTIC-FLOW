@@ -1,0 +1,45 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+
+@layer base {
+  html,
+  body {
+    background-color: #04060b;
+    color: #f1f5f9;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+}
+
+@layer utilities {
+  .obsidian-glass {
+    background: linear-gradient(
+      145deg,
+      rgba(15, 23, 42, 0.78) 0%,
+      rgba(4, 6, 11, 0.9) 100%
+    );
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 24px 60px -15px rgba(0, 0, 0, 0.75);
+  }
+
+  .obsidian-hairline-glow {
+    border: 1px solid rgba(34, 211, 238, 0.25);
+    box-shadow:
+      0 0 0 1px rgba(99, 102, 241, 0.12),
+      0 20px 50px -12px rgba(8, 145, 178, 0.22);
+  }
+
+  .ambient-mesh-bg {
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(34, 211, 238, 0.12), transparent 36%),
+      radial-gradient(circle at 85% 18%, rgba(99, 102, 241, 0.14), transparent 40%),
+      radial-gradient(circle at 50% 95%, rgba(16, 185, 129, 0.08), transparent 45%);
+  }
+}

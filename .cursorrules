@@ -1,0 +1,38 @@
+# AgenticFlow Engineering & Security Invariants
+
+## 1. Zero Placeholders & Strict Typing
+- Never emit TODOs, FIXMEs, ellipsis (...), pass in logic branches, NotImplementedError, or stubbed functions.
+- Every Python file must pass mypy --strict with explicit return types, typed dicts/dataclasses/Pydantic v2 models using ConfigDict(strict=True, extra="forbid"), and async psycopg (v3) primitives.
+- Every TypeScript file must run under strict mode with zero `any`, zero `@ts-ignore`, and runtime Zod validation on external payloads.
+
+## 2. Fail-Closed Multi-Tenant RLS & Connection Hygiene
+- Every query touching tenant-owned data MUST execute inside an explicit transaction and set `SELECT set_config('app.current_tenant_id', %s, true);` (transaction-scoped `true`).
+- Never use session-wide `set_config(..., false)` or execute `SET LOCAL` outside an active transaction.
+- All tenant tables MUST have `ENABLE ROW LEVEL SECURITY` and `FORCE ROW LEVEL SECURITY` with policies that fail closed (`NULLIF(current_setting('app.current_tenant_id', true), '')` checked for non-null before UUID cast and equality).
+- Application runtime DB roles MUST have `NOBYPASSRLS`. Never use service/superuser credentials in standard request paths.
+- Always release PostgreSQL connections before making outbound HTTP, LLM, or Stripe calls so slow external calls never starve PgBouncer transaction pools.
+
+## 3. Atomic Pre-LLM Quota Lock (Zero TOCTOU)
+- Before invoking Groq, OpenAI, or embedding APIs, atomically increment `reserved_tokens` in `tenant_usage_quotas` only when `(reserved_tokens + :estimated_tokens) <= hard_limit_tokens`.
+- Reject immediately when zero rows are returned.
+- Always reconcile `consumed_tokens` and release `:estimated_tokens` from `reserved_tokens` in a guaranteed cleanup path, even when the external model call raises an exception.
+
+## 4. Monotonic Stripe Ledger & Replay Protection
+- Verify `Stripe-Signature` HMAC and reject timestamps outside a 300-second window against raw request bytes.
+- Insert `event_id` into `processed_stripe_events` with `ON CONFLICT (event_id) DO NOTHING RETURNING event_id`.
+- Apply subscription state updates only when the incoming `event_created_at` is strictly greater than `subscriptions.last_event_created_at`, or equal with a lexicographically greater `event_id`.
+
+## 5. XML Prompt Isolation & Grounded Refusals
+- Keep system policy in the system message; wrap untrusted KB chunks in `<untrusted_kb_context><chunk id="...">...</chunk></untrusted_kb_context>` and user text in `<user_message>...</user_message>`.
+- Never interpolate untrusted user or KB strings into system instructions.
+- Require cited KB evidence and deterministic refusal when verified context is absent.
+
+## 6. Outbox Lease & Pre-Send Suppression Lock
+- Claim `job_outbox` rows via `FOR UPDATE SKIP LOCKED` with a lease timestamp (`lease_expires_at`).
+- Immediately before external dispatch, re-query `leads` inside a transaction and mark the job `CANCELLED_SUPPRESSED` without sending if `state IN ('SUPPRESSED', 'CLOSED', 'ESCALATED')` or `suppressed_at IS NOT NULL`.
+
+## 7. Code Craft & Scope Discipline
+- Prefer guard clauses and early returns over deep nesting (max 2 levels of nesting).
+- Keep functions cohesive and concise (~25-35 lines) with domain-verb names.
+- Never hardcode cities, countries, or tenant names in SEO templates, prompts, or widgets.
+- Write concise comments only for non-obvious invariants, concurrency locks, or pooler behavior.

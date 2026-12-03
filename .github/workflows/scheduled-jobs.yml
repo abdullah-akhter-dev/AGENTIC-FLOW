@@ -1,0 +1,40 @@
+name: Scheduled Outbox, Health & KB Auto-Drafts
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+jobs:
+  run-scheduled-maintenance:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ping backend health endpoint if configured
+        if: ${{ vars.BACKEND_HEALTH_URL != '' }}
+        run: |
+          curl --fail --silent --show-error --max-time 15 "${{ vars.BACKEND_HEALTH_URL }}"
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r services/api/requirements.txt
+
+      - name: Run outbox drain and nightly KB auto-draft worker
+        env:
+          APP_ENV: production
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          cd services/api
+          python -c "import asyncio; from app.core.config import get_settings; from app.core.db import create_db_pool; from app.workers.outbox_worker import run_worker_tick; async def noop(job): return None; async def main(): s = get_settings(); p = create_db_pool(s); await p.open(); try: await run_worker_tick(p, s, 'gh-actions-worker', noop, batch_size=32); finally: await p.close(); asyncio.run(main())"
